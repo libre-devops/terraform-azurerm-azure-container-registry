@@ -44,7 +44,7 @@ module "tags" {
 
 module "rg" {
   source  = "libre-devops/rg/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_groups = [{ name = local.rg_name, location = local.location, tags = module.tags.tags }]
 }
@@ -68,7 +68,7 @@ module "container_registry" {
       identity = { type = "SystemAssigned" }
 
       georeplications = [
-        { location = "ukwest", regional_endpoint_enabled = true, zone_redundancy_enabled = false }
+        { location = "ukwest", global_endpoint_routing_enabled = true, zone_redundancy_enabled = false }
       ]
     }
   }
@@ -90,9 +90,9 @@ output "resource_group_name" {
 ## Requirements
 
 | Name | Version |
-|------|---------|
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9.0, < 2.0.0 |
-| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.17.0, < 2.0.0 |
+| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Providers
 
@@ -101,9 +101,9 @@ No providers.
 ## Modules
 
 | Name | Source | Version |
-|------|--------|---------|
+| ---- | ------ | ------- |
 | <a name="module_container_registry"></a> [container\_registry](#module\_container\_registry) | ../../ | n/a |
-| <a name="module_rg"></a> [rg](#module\_rg) | libre-devops/rg/azurerm | ~> 4.0 |
+| <a name="module_rg"></a> [rg](#module\_rg) | libre-devops/rg/azurerm | ~> 5.0 |
 | <a name="module_tags"></a> [tags](#module\_tags) | libre-devops/tags/azurerm | ~> 4.0 |
 
 ## Resources
@@ -113,7 +113,7 @@ No resources.
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_deployed_branch"></a> [deployed\_branch](#input\_deployed\_branch) | Git branch the deployment came from. Auto-filled in CI from TF\_VAR\_deployed\_branch. | `string` | `""` | no |
 | <a name="input_deployed_repo"></a> [deployed\_repo](#input\_deployed\_repo) | Repository URL the deployment came from. Auto-filled in CI from TF\_VAR\_deployed\_repo. | `string` | `""` | no |
 | <a name="input_loc"></a> [loc](#input\_loc) | Outfix: short Azure region code used in resource names (for example uks). | `string` | `"uks"` | no |
@@ -123,7 +123,7 @@ No resources.
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_login_server"></a> [login\_server](#output\_login\_server) | n/a |
 | <a name="output_registry_id"></a> [registry\_id](#output\_registry\_id) | n/a |
 | <a name="output_resource_group_name"></a> [resource\_group\_name](#output\_resource\_group\_name) | n/a |

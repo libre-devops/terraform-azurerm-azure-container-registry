@@ -29,7 +29,7 @@ secure by default, flexible when it matters.
 ```hcl
 module "container_registry" {
   source  = "libre-devops/azure-container-registry/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids["rg-ldo-uks-dev-001"]
   location          = "uksouth"
@@ -50,14 +50,32 @@ override.
   own via `for_each`.
 - **Premium features, guarded.** Georeplication and zone redundancy are Premium-only, and a
   validation rejects setting them on a Basic or Standard registry rather than letting the apply
-  fail. `georeplications` is a list of regions, each with its own regional endpoint and zone
-  redundancy.
+  fail. `georeplications` is a list of regions, each with its own global endpoint routing and
+  zone redundancy.
 - **Identity ready.** Attach a system and/or user assigned identity for customer-managed key
   encryption or pulling base images from another registry.
-- **The full provider surface.** admin, anonymous pull, public network access, the export,
-  quarantine, and trust policies, the retention policy, `network_rule_bypass_option`, and zone
-  redundancy are all exposed. (The `network_rule_set` block was removed from the provider in
-  azurerm 4.x; restrict access with `public_network_access_enabled` plus a private endpoint.)
+- **The full provider surface.** admin, anonymous pull, public network access, the export and
+  quarantine policies, the retention policy, `network_rule_bypass_option`, and zone redundancy
+  are all exposed. (The `network_rule_set` block was removed from the provider in azurerm 4.x;
+  restrict access with `public_network_access_enabled` plus a private endpoint.)
+
+## Upgrading from 4.x
+
+This release needs azurerm `>= 5.0.0, < 6.0.0`. azurerm 5 registers no resource providers by
+default, so the calling stack's provider block should list what it needs, for example
+`resource_providers_to_register = ["Microsoft.ContainerRegistry"]`.
+
+| 4.x | 5.x |
+|-----|-----|
+| `georeplications[*].regional_endpoint_enabled` | `georeplications[*].global_endpoint_routing_enabled`, azurerm 5's name for the same replication setting. It still defaults to `false`, as the old key did. |
+| `trust_policy_enabled` | Removed: azurerm 5 dropped it because the service no longer supports content trust. |
+
+Terraform would normally drop an object key the type does not declare without an error, so a
+registry still setting either old key would quietly lose it. The module therefore still declares
+both, only to fail the plan with a message when one is set.
+
+azurerm 5 also stopped treating the registry's `encryption` block as computed. The module has never
+set it, so the registries it manages have no customer-managed key and plan the same.
 
 ## Examples
 

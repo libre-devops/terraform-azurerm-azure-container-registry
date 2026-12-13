@@ -17,7 +17,6 @@ resource "azurerm_container_registry" "this" {
   data_endpoint_enabled         = each.value.data_endpoint_enabled
   export_policy_enabled         = each.value.export_policy_enabled
   quarantine_policy_enabled     = each.value.quarantine_policy_enabled
-  trust_policy_enabled          = each.value.trust_policy_enabled
   retention_policy_in_days      = each.value.retention_policy_in_days
   network_rule_bypass_option    = each.value.network_rule_bypass_option
   zone_redundancy_enabled       = each.value.zone_redundancy_enabled
@@ -35,10 +34,10 @@ resource "azurerm_container_registry" "this" {
     for_each = each.value.georeplications
 
     content {
-      location                  = georeplications.value.location
-      regional_endpoint_enabled = georeplications.value.regional_endpoint_enabled
-      zone_redundancy_enabled   = georeplications.value.zone_redundancy_enabled
-      tags                      = georeplications.value.tags
+      location                        = georeplications.value.location
+      global_endpoint_routing_enabled = georeplications.value.global_endpoint_routing_enabled
+      zone_redundancy_enabled         = georeplications.value.zone_redundancy_enabled
+      tags                            = georeplications.value.tags
     }
   }
 }

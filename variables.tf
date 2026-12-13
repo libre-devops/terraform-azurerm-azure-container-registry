@@ -9,8 +9,14 @@ variable "container_registries" {
     anonymous_pull_enabled false. sku defaults to Standard.
 
     GEOREPLICATION and ZONE REDUNDANCY are Premium-only; a check enforces that georeplications
-    are only set on a Premium registry. IDENTITY attaches a system and/or user assigned identity
-    (for customer-managed keys or pulling base images from another registry).
+    are only set on a Premium registry. Each georeplication's global_endpoint_routing_enabled
+    (azurerm 5's name for the 4.x regional_endpoint_enabled) defaults to false, as the 4.x key did.
+    IDENTITY attaches a system and/or user assigned identity (for customer-managed keys or pulling
+    base images from another registry).
+
+    REMOVED IN 5.0.0: trust_policy_enabled (azurerm 5 dropped it; the service no longer supports
+    content trust) and georeplications[*].regional_endpoint_enabled (renamed). Both are still
+    declared, only so that a 4.x value fails the plan rather than being dropped without a word.
   DESC
   type = map(object({
     sku                           = optional(string, "Standard")
@@ -20,10 +26,12 @@ variable "container_registries" {
     data_endpoint_enabled         = optional(bool)
     export_policy_enabled         = optional(bool)
     quarantine_policy_enabled     = optional(bool)
-    trust_policy_enabled          = optional(bool)
     retention_policy_in_days      = optional(number)
     network_rule_bypass_option    = optional(string)
     zone_redundancy_enabled       = optional(bool)
+    # Removed in 5.0.0. Kept only so that a 4.x value fails loudly: Terraform drops undeclared keys
+    # without a word.
+    trust_policy_enabled = optional(bool)
 
     identity = optional(object({
       type         = string
@@ -31,10 +39,13 @@ variable "container_registries" {
     }))
 
     georeplications = optional(list(object({
-      location                  = string
+      location                        = string
+      global_endpoint_routing_enabled = optional(bool, false)
+      zone_redundancy_enabled         = optional(bool)
+      tags                            = optional(map(string))
+      # Renamed in 5.0.0. Kept only so that a 4.x value fails loudly: Terraform drops undeclared
+      # keys without a word, which would plan the replication's routing back to the default.
       regional_endpoint_enabled = optional(bool)
-      zone_redundancy_enabled   = optional(bool)
-      tags                      = optional(map(string))
     })), [])
 
     tags = optional(map(string))
@@ -59,6 +70,16 @@ variable "container_registries" {
   validation {
     condition     = alltrue([for r in values(var.container_registries) : r.network_rule_bypass_option == null ? true : contains(["AzureServices", "None"], r.network_rule_bypass_option)])
     error_message = "network_rule_bypass_option must be AzureServices or None."
+  }
+
+  validation {
+    condition     = alltrue([for r in values(var.container_registries) : r.trust_policy_enabled == null])
+    error_message = "trust_policy_enabled was removed in 5.0.0 (azurerm 5): the service no longer supports content trust, and nothing replaces it in the provider. Remove the key."
+  }
+
+  validation {
+    condition     = alltrue(flatten([for r in values(var.container_registries) : [for g in r.georeplications : g.regional_endpoint_enabled == null]]))
+    error_message = "georeplications[*].regional_endpoint_enabled was renamed in 5.0.0 (azurerm 5): use global_endpoint_routing_enabled, which sets the same replication property."
   }
 }
 

@@ -20,7 +20,7 @@ module "tags" {
 
 module "rg" {
   source  = "libre-devops/rg/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_groups = [{ name = local.rg_name, location = local.location, tags = module.tags.tags }]
 }
@@ -44,7 +44,7 @@ module "container_registry" {
       identity = { type = "SystemAssigned" }
 
       georeplications = [
-        { location = "ukwest", regional_endpoint_enabled = true, zone_redundancy_enabled = false }
+        { location = "ukwest", global_endpoint_routing_enabled = true, zone_redundancy_enabled = false }
       ]
     }
   }

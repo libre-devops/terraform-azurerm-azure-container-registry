@@ -62,6 +62,57 @@ run "premium_georeplicated" {
     condition     = azurerm_container_registry.this["acrldouksprd001"].identity[0].type == "SystemAssigned"
     error_message = "The system-assigned identity should be attached."
   }
+
+  assert {
+    condition     = one(azurerm_container_registry.this["acrldouksprd001"].georeplications).global_endpoint_routing_enabled == false
+    error_message = "global_endpoint_routing_enabled should default to false, as regional_endpoint_enabled did in 4.x."
+  }
+}
+
+# azurerm 5 renamed the georeplication's regional_endpoint_enabled; the module's key follows it.
+run "global_endpoint_routing_reaches_georeplication" {
+  command = plan
+
+  variables {
+    container_registries = {
+      "acrldouksprd001" = {
+        sku             = "Premium"
+        georeplications = [{ location = "northeurope", global_endpoint_routing_enabled = true }]
+      }
+    }
+  }
+
+  assert {
+    condition     = one(azurerm_container_registry.this["acrldouksprd001"].georeplications).global_endpoint_routing_enabled == true
+    error_message = "global_endpoint_routing_enabled should reach the georeplication."
+  }
+}
+
+run "rejects_the_4x_regional_endpoint_enabled_key" {
+  command = plan
+
+  variables {
+    container_registries = {
+      "acrldouksprd001" = {
+        sku             = "Premium"
+        georeplications = [{ location = "northeurope", regional_endpoint_enabled = true }]
+      }
+    }
+  }
+
+  expect_failures = [var.container_registries]
+}
+
+run "rejects_the_4x_trust_policy_enabled_key" {
+  command = plan
+
+  variables {
+    container_registries = {
+      "acrldoukstst001" = { trust_policy_enabled = false }
+    }
+  }
+
+  expect_failures = [var.container_registries]
 }
 
 run "rejects_georeplication_without_premium" {
