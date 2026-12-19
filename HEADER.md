@@ -52,12 +52,35 @@ override.
   validation rejects setting them on a Basic or Standard registry rather than letting the apply
   fail. `georeplications` is a list of regions, each with its own global endpoint routing and
   zone redundancy.
-- **Identity ready.** Attach a system and/or user assigned identity for customer-managed key
-  encryption or pulling base images from another registry.
+- **A system identity by default.** Every registry gets a system-assigned managed identity unless
+  `identity` is set: `{ type = "None" }` for none, or `UserAssigned` and
+  `"SystemAssigned, UserAssigned"` with `identity_ids` for customer-managed key encryption or
+  pulling base images from another registry. `identity_principal_ids` maps each registry to its
+  system-assigned principal id.
 - **The full provider surface.** admin, anonymous pull, public network access, the export and
   quarantine policies, the retention policy, `network_rule_bypass_option`, and zone redundancy
   are all exposed. (The `network_rule_set` block was removed from the provider in azurerm 4.x;
   restrict access with `public_network_access_enabled` plus a private endpoint.)
+
+## Upgrading from 5.0.x to 5.1.0
+
+**System-assigned identity.** Every registry now gets a system-assigned managed identity unless
+`identity` is set. An existing registry that had no identity gets an in-place update that adds one
+on the next apply; the registry is not replaced. To keep a registry without one, set
+`identity = { type = "None" }` on it:
+
+```hcl
+container_registries = {
+  "acrldouksprd001" = {
+    identity = { type = "None" }
+  }
+}
+```
+
+A registry that already sets `identity` plans as it did on 5.0.x. 5.1.0 also checks at plan time
+what the provider or Azure refused at apply: `identity.type` must be `None`, `SystemAssigned`,
+`UserAssigned` or `"SystemAssigned, UserAssigned"`, and `identity_ids` is required for a
+`UserAssigned` type and not allowed for the others.
 
 ## Upgrading from 4.x
 

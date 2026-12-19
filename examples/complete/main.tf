@@ -41,8 +41,6 @@ module "container_registry" {
       quarantine_policy_enabled  = true
       network_rule_bypass_option = "AzureServices"
 
-      identity = { type = "SystemAssigned" }
-
       georeplications = [
         { location = "ukwest", global_endpoint_routing_enabled = true, zone_redundancy_enabled = false }
       ]

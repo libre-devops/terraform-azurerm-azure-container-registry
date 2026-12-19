@@ -145,6 +145,85 @@ run "rejects_zone_redundancy_without_premium" {
   expect_failures = [var.container_registries]
 }
 
+run "identity_unset_gives_system_assigned" {
+  command = plan
+
+  variables {
+    container_registries = {
+      "acrldoukstst005" = {}
+    }
+  }
+
+  assert {
+    condition     = azurerm_container_registry.this["acrldoukstst005"].identity[0].type == "SystemAssigned"
+    error_message = "An unset identity should give the registry a SystemAssigned identity."
+  }
+}
+
+run "identity_none_gives_no_identity_block" {
+  command = plan
+
+  variables {
+    container_registries = {
+      "acrldoukstst005" = { identity = { type = "None" } }
+    }
+  }
+
+  assert {
+    condition     = length(azurerm_container_registry.this["acrldoukstst005"].identity) == 0
+    error_message = "identity = { type = \"None\" } should leave the registry with no identity block."
+  }
+}
+
+run "user_assigned_identity_passes_through" {
+  command = plan
+
+  variables {
+    container_registries = {
+      "acrldoukstst005" = {
+        identity = {
+          type         = "UserAssigned"
+          identity_ids = ["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-001/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-ldo-uks-tst-001"]
+        }
+      }
+    }
+  }
+
+  assert {
+    condition     = azurerm_container_registry.this["acrldoukstst005"].identity[0].type == "UserAssigned" && length(azurerm_container_registry.this["acrldoukstst005"].identity[0].identity_ids) == 1
+    error_message = "A UserAssigned identity and its identity_ids should pass through."
+  }
+}
+
+run "rejects_user_assigned_without_identity_ids" {
+  command = plan
+
+  variables {
+    container_registries = {
+      "acrldoukstst005" = { identity = { type = "UserAssigned" } }
+    }
+  }
+
+  expect_failures = [var.container_registries]
+}
+
+run "rejects_identity_ids_on_system_assigned" {
+  command = plan
+
+  variables {
+    container_registries = {
+      "acrldoukstst005" = {
+        identity = {
+          type         = "SystemAssigned"
+          identity_ids = ["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-001/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-ldo-uks-tst-001"]
+        }
+      }
+    }
+  }
+
+  expect_failures = [var.container_registries]
+}
+
 run "rejects_bad_sku" {
   command = plan
 

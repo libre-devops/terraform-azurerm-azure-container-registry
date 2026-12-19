@@ -11,8 +11,9 @@ variable "container_registries" {
     GEOREPLICATION and ZONE REDUNDANCY are Premium-only; a check enforces that georeplications
     are only set on a Premium registry. Each georeplication's global_endpoint_routing_enabled
     (azurerm 5's name for the 4.x regional_endpoint_enabled) defaults to false, as the 4.x key did.
-    IDENTITY attaches a system and/or user assigned identity (for customer-managed keys or pulling
-    base images from another registry).
+    IDENTITY: unset means SystemAssigned; { type = "None" } leaves the registry with no identity;
+    UserAssigned and "SystemAssigned, UserAssigned" take identity_ids (a user-assigned identity is
+    what customer-managed keys and pulling base images from another registry need).
 
     REMOVED IN 5.0.0: trust_policy_enabled (azurerm 5 dropped it; the service no longer supports
     content trust) and georeplications[*].regional_endpoint_enabled (renamed). Both are still
@@ -33,6 +34,7 @@ variable "container_registries" {
     # without a word.
     trust_policy_enabled = optional(bool)
 
+    # Identity. Unset means SystemAssigned; type "None" means no identity.
     identity = optional(object({
       type         = string
       identity_ids = optional(list(string))
@@ -80,6 +82,23 @@ variable "container_registries" {
   validation {
     condition     = alltrue(flatten([for r in values(var.container_registries) : [for g in r.georeplications : g.regional_endpoint_enabled == null]]))
     error_message = "georeplications[*].regional_endpoint_enabled was renamed in 5.0.0 (azurerm 5): use global_endpoint_routing_enabled, which sets the same replication property."
+  }
+
+  validation {
+    condition = alltrue([
+      for r in values(var.container_registries) :
+      r.identity == null || contains(["None", "SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"], try(r.identity.type, ""))
+    ])
+    error_message = "identity.type must be None, SystemAssigned, UserAssigned or \"SystemAssigned, UserAssigned\" (leave identity unset for SystemAssigned)."
+  }
+
+  validation {
+    condition = alltrue([
+      for r in values(var.container_registries) : r.identity == null ? true : (
+        strcontains(try(r.identity.type, ""), "UserAssigned") ? length(coalesce(try(r.identity.identity_ids, null), [])) > 0 : length(coalesce(try(r.identity.identity_ids, null), [])) == 0
+      )
+    ])
+    error_message = "identity_ids is required for a UserAssigned identity type and not allowed for None or SystemAssigned."
   }
 }
 

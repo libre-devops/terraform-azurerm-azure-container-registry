@@ -1,5 +1,13 @@
 locals {
   rg = provider::azurerm::parse_resource_id(var.resource_group_id)
+
+  # System-assigned unless the caller says otherwise: identity = { type = "None" } opts out.
+  identities = {
+    for k, r in var.container_registries : k => (
+      r.identity == null ? { type = "SystemAssigned", identity_ids = tolist(null) } :
+      r.identity.type == "None" ? null : r.identity
+    )
+  }
 }
 
 resource "azurerm_container_registry" "this" {
@@ -22,7 +30,7 @@ resource "azurerm_container_registry" "this" {
   zone_redundancy_enabled       = each.value.zone_redundancy_enabled
 
   dynamic "identity" {
-    for_each = each.value.identity != null ? [each.value.identity] : []
+    for_each = local.identities[each.key] == null ? [] : [local.identities[each.key]]
 
     content {
       type         = identity.value.type
