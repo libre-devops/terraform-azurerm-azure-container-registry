@@ -107,3 +107,21 @@ set it, so the registries it manages have no customer-managed key and plan the s
 - [`examples/complete`](./examples/complete) - a Premium registry with a system-assigned
   identity, zone redundancy, a georeplication, a retention policy, and the export and quarantine
   policies set.
+
+## Terraform policy
+
+[`policies`](./policies) holds [Terraform policies](https://developer.hashicorp.com/terraform/policy) for
+the resources this module manages. In an HCP Terraform or Terraform Enterprise policy set they check
+every plan, whichever module or resource block a resource comes from.
+
+| Policy | Resource | What it asks for |
+|--------|----------|------------------|
+| `admin_account_off` | `azurerm_container_registry` | Set `admin_enabled` to false, so that nobody shares one user name and password that can push and pull everything. Use Azure roles or a scoped token instead. |
+| `anonymous_pull_off` | `azurerm_container_registry` | Set `anonymous_pull_enabled` to false, or leave it out, so that nobody can pull images without signing in. Ignore this for a registry that is meant to be public. |
+
+They warn and never stop a run, and the module works the same without them. To use them, copy the
+folder at a release tag into the repository behind your policy set, and raise `enforcement_level` on
+the ones that should stop a run. They need Terraform 1.17 or later. `just policy` checks them with
+[`tfpolicy`](https://developer.hashicorp.com/terraform/policy/install), and the
+[Terraform policy standards](https://libredevops.org/docs/documents/terraform-policy-standards) say how
+they are written.
